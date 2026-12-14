@@ -5,7 +5,7 @@ LD = ld
 BUILD_DIR = build
 NAME = codegen
 TARGET = $(BUILD_DIR)/$(NAME)
-OBJS = $(BUILD_DIR)/main.o $(BUILD_DIR)/parse.o
+OBJS = $(BUILD_DIR)/main.o $(BUILD_DIR)/io.o $(BUILD_DIR)/str.o
 
 all: $(TARGET)
 
@@ -20,5 +20,8 @@ $(BUILD_DIR):
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+run: $(TARGET)
+	./$(TARGET)
 
 .PHONY: all clean
