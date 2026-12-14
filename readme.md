@@ -13,3 +13,9 @@
 - make clean
 
 Расписать глобальные функции?
+
+Вызов из Си:
+
+```bash
+make lib && gcc src/test.c build/codegen.o -o build/test
+```
