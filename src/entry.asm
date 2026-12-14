@@ -2,10 +2,7 @@ default rel
 
 global _start
 
-extern parse_args
-extern println
-extern exit
-extern fail_exit
+%INCLUDE "codegen.asm"
 
 section .text
 _start:

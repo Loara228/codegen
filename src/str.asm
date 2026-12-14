@@ -1,9 +1,3 @@
-default rel
-
-; global strcmp
-global str_null_index 
-global strcmp 
-
 section .text
 ; Поиск нулевого байта в строке.
 ; Не меняет регистры
