@@ -38,29 +38,3 @@ strcmp:
 .not_equal:
     xor rax, rax
     ret
-
-; strcmp:
-;     call str_null_index 
-
-;     mov rdx, rax
-
-;     push rdi
-;     mov rdi, rsi
-;     call str_null_index
-;     pop rdi
-
-;     cmp rdx, rax            ; длина строки
-;     jne .not_equal
-
-;     mov rcx, rax
-;     inc rcx                 ; от пустых строк
-;     cld
-;     repe cmpsb
-;     jne .not_equal
-
-;     mov rax, 1
-;     ret
-
-; .not_equal:
-;     xor rax, rax
-;     ret

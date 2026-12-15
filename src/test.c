@@ -1,37 +1,32 @@
-#include <stdint.h>
 #include <stdio.h>
+#include "test.h"
 
-typedef struct
-{
-    uint8_t langs;
-    uint8_t padding[7];
-    const char *input_path;
-    const char *output_path;
-} ParseResult;
+static const char *err_str(int64_t code) {
+    switch (code) {
+    case 1:  return "too few arguments";
+    case 2:  return "unknown argument";
+    case 3:  return "mmap failed";
+    case 4:  return "missing value after -i/-o";
+    default: return "unknown error";
+    }
+}
 
-enum
-{
-    FILE_NONE = 0,
-    FILE_C = 1 << 0,
-    FILE_H = 1 << 1,
-    FILE_RS = 1 << 2
-};
+int main(int argc, char **argv) {
+    ParseOut out = parse_args((uint64_t)argc, argv);
 
-extern int parse_args(uint64_t argc, char **argv, ParseResult *out);
+    if (out.code != 0) {
+        fprintf(stderr, "error %ld: %s\n", (long)out.code, err_str(out.code));
+        return 1;
+    }
 
-int main(int argc, char **argv)
-{
-    ParseResult parse_result = {0};
-    uint16_t code = parse_args(argc, argv, &parse_result);
-    if (!code)
-        printf("langs: %u\n", parse_result.langs);
-    else if (code == 1)
-        printf("too few arguments\n");
-    else if (code == 2)
-        printf("unknown argument\n");
-    else if (code == 3)
-        printf("ParseResult is null\n");
-    else
-        printf("unknown error code: %u\n", code);
+    ParseResult *res = out.result;
+
+    printf("C:  %s\n", (res->langs & FILE_C)  ? "yes" : "no");
+    printf("H:  %s\n", (res->langs & FILE_H)  ? "yes" : "no");
+    printf("RS: %s\n", (res->langs & FILE_RS) ? "yes" : "no");
+    printf("input:  %s\n", res->input_path  ? res->input_path  : "(none)");
+    printf("output: %s\n", res->output_path ? res->output_path : "(none)");
+
+    parse_result_free(res);
     return 0;
 }
