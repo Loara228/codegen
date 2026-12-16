@@ -1,5 +1,14 @@
 global parse_args
-global parse_result_free
+
+struc ParseResult
+    .langs       resb 1
+    .padding     resb 7
+    .input_path  resq 1
+    .output_path resq 1
+endstruc
+
+section .bss
+parse_result_storage: resb ParseResult_size
 
 section .data
 ; АРГУМЕНТЫ:
@@ -9,6 +18,13 @@ section .data
     INPUT   db "-i", 0
     OUTPUT  db "-o", 0
 
+; ParseResult.langs
+    FILE_NONE    equ 0
+    FILE_C       equ 1 << 0
+    FILE_H       equ 1 << 1
+    FILE_RS      equ 1 << 2
+
+
 section .text
 ; Принимает:
 ; RDI - argc            | u64
@@ -16,7 +32,7 @@ section .text
 ; Возвращает:
 ; RAX - указатель на ParseResult (0 при ошибке)
 ; RDX - код выполнения  | (0 - success, 1 - too few arguments,
-;                          2 - unknown argument, 3 - mmap failed,
+;                          2 - unknown argument,
 ;                          4 - после -i/-o нет значения)
 parse_args:
     cmp rdi, 2
@@ -31,22 +47,15 @@ parse_args:
     lea r13, [rdi - 1]  ; кол-во аргументов без argv[0]
     xor rbx, rbx        ; counter
 
-    ; mmap(NULL, sizeof(ParseResult), PROT_RW, MAP_ANON, -1, 0)
-    mov eax, SYS_MMAP
-    xor edi, edi
-    mov esi, ParseResult_size
-    mov edx, PROT_RW
-    mov r10d, MAP_ANON
-    mov r8, -1
-    xor r9d, r9d
-    syscall
-    cmp rax, -4096              ; ошибка, если rax в [-4095; -1]
-    ja .err_alloc
-    mov r14, rax                ; r14 = ParseResult*
+    
+    ; обнуление
+    lea r14, [rel parse_result_storage]
+    xor eax, eax
+    mov rdi, r14
+    mov ecx, ParseResult_size
+    rep stosb
 
 
-; Юзаем rel, ибо:
-; /usr/bin/ld: build/codegen.o: warning: relocation in read-only section `.text'
 .loop:
     mov rsi, [r12 + rbx * 8]
     lea rdi, [rel C_ARG]
@@ -135,10 +144,6 @@ parse_args:
     mov ebx, 4
 
 .cleanup:
-    mov rdi, r14
-    mov esi, ParseResult_size
-    mov eax, SYS_MUNMAP
-    syscall
     xor eax, eax
     mov edx, ebx
     pop r14
@@ -154,19 +159,4 @@ parse_args:
     pop r13
     pop r12
     pop rbx
-    ret
-
-; Освобождает структуру, выделенную parse_args.
-; Принимает:
-; RDI - ParseResult* (можно NULL)
-; Возвращает:
-; RAX - 0 при успехе
-parse_result_free:
-    xor eax, eax
-    test rdi, rdi
-    jz .done
-    mov esi, ParseResult_size
-    mov eax, SYS_MUNMAP
-    syscall
-.done:
     ret

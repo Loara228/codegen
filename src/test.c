@@ -5,7 +5,6 @@ static const char *err_str(int64_t code) {
     switch (code) {
     case 1:  return "too few arguments";
     case 2:  return "unknown argument";
-    case 3:  return "mmap failed";
     case 4:  return "missing value after -i/-o";
     default: return "unknown error";
     }
@@ -30,6 +29,5 @@ int main(int argc, char **argv) {
     if (!res->input_path || !res->output_path)
         printf("-i & -o args is required\n");
 
-    parse_result_free(res);
     return 0;
 }
