@@ -1,6 +1,6 @@
 global parse_args
 
-struc ParseResult
+struc ParseArgsOut
     .langs       resb 1
     .padding     resb 7
     .input_path  resq 1
@@ -8,7 +8,7 @@ struc ParseResult
 endstruc
 
 section .bss
-parse_result_storage: resb ParseResult_size
+parse_result_storage: resb ParseArgsOut_size
 
 section .data
 ; АРГУМЕНТЫ:
@@ -18,7 +18,7 @@ section .data
     INPUT   db "-i", 0
     OUTPUT  db "-o", 0
 
-; ParseResult.langs
+; ParseArgsOut.langs
     FILE_NONE    equ 0
     FILE_C       equ 1 << 0
     FILE_H       equ 1 << 1
@@ -30,7 +30,7 @@ section .text
 ; RDI - argc            | u64
 ; RSI - argv            | char**
 ; Возвращает:
-; RAX - указатель на ParseResult (0 при ошибке)
+; RAX - указатель на ParseArgsOut (0 при ошибке)
 ; RDX - код выполнения  | (0 - success, 1 - too few arguments,
 ;                          2 - unknown argument,
 ;                          4 - после -i/-o нет значения)
@@ -52,7 +52,7 @@ parse_args:
     lea r14, [rel parse_result_storage]
     xor eax, eax
     mov rdi, r14
-    mov ecx, ParseResult_size
+    mov ecx, ParseArgsOut_size
     rep stosb
 
 
@@ -94,7 +94,6 @@ parse_args:
     cmp rbx, r13
     jl .loop
 
-    ; Нужно проверить записаны ли INPUT, OUTPUT
     mov rax, r14
     xor edx, edx                ; code 0
     pop r14
@@ -104,15 +103,15 @@ parse_args:
     ret
 
 .set_c:
-    or byte [r14 + ParseResult.langs], FILE_C
+    or byte [r14 + ParseArgsOut.langs], FILE_C
     jmp .condition
 
 .set_h:
-    or byte [r14 + ParseResult.langs], FILE_H
+    or byte [r14 + ParseArgsOut.langs], FILE_H
     jmp .condition
 
 .set_rs:
-    or byte [r14 + ParseResult.langs], FILE_RS
+    or byte [r14 + ParseArgsOut.langs], FILE_RS
     jmp .condition
 
 .set_input:
@@ -120,7 +119,7 @@ parse_args:
     cmp rbx, r13
     jge .err_no_value
     mov rax, [r12 + rbx * 8]
-    mov [r14 + ParseResult.input_path], rax
+    mov [r14 + ParseArgsOut.input_path], rax
     jmp .condition
 
 .set_output:
@@ -128,7 +127,7 @@ parse_args:
     cmp rbx, r13
     jge .err_no_value
     mov rax, [r12 + rbx * 8]
-    mov [r14 + ParseResult.output_path], rax
+    mov [r14 + ParseArgsOut.output_path], rax
     jmp .condition
 
 .err_few:

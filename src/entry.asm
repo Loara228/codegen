@@ -27,16 +27,16 @@ _start:
     test rdx, rdx           ; code
     jnz parse_args_error
 
-    mov r12, rax            ; ParseResult*
-    mov rax, [r12 + ParseResult.input_path]
-    mov rsi, [r12 + ParseResult.output_path]
+    mov r12, rax            ; ParseArgsOut*
+    mov rax, [r12 + ParseArgsOut.input_path]
+    mov rsi, [r12 + ParseArgsOut.output_path]
 
     test rax, rax
     jz err_missing_required_args
     test rsi, rsi
     jz err_missing_required_args
 
-    mov rdi, [r12 + ParseResult.input_path]
+    mov rdi, [r12 + ParseArgsOut.input_path]
     call read_file
     test rax, rax
     jz read_file_error

@@ -1,4 +1,4 @@
-CHUNK equ 1024
+CHUNK equ 512
 
 section .text
 ; Принимает:

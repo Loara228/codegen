@@ -16,8 +16,8 @@ O_RDWR      equ 0x2
 STDOUT      equ 0x1
 STDERR      equ 0x2
 
-%INCLUDE "structs.asm"
 %INCLUDE "io.asm"
-%INCLUDE "args.asm"     ; парсинг аргументов
 %INCLUDE "str.asm"
-%INCLUDE "vec.asm"
+
+%INCLUDE "args.asm"     ; парсинг аргументов
+%INCLUDE "parser.asm"   ; парсер входного файла

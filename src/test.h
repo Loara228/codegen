@@ -11,25 +11,19 @@ typedef struct {
     uint8_t     _pad[7];
     const char *input_path;
     const char *output_path;
-} ParseResult;
+} ParseArgsOut;
 
 // RAX:RDX (System V ABI)
 typedef struct {
-    ParseResult *result;
+    ParseArgsOut *result;
     int64_t      code;
-} ParseOut;
+} ArgsOut;
 
-ParseOut parse_args(uint64_t argc, char **argv);
+ArgsOut parse_args(uint64_t argc, char **argv);
 
-// Плохая идея использовать, ибо чтение с выделением от brk.
-// Так что с памятью будут траблы. Да и вообще мб всё сломается
-//
-// Но если что вот пример:
-// 
-// typedef struct {
-//     char* rax;
-//     uint32_t rdx;
-//     uint8_t _pad[4];
-// } ReadFileResult;
+typedef struct {
+    uint64_t start_index;
+    uint64_t len;
+} ParseTagOut;
 
-// ReadFileResult read_file(char* filename);
+ParseTagOut parse_tag(char* data);
