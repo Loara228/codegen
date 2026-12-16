@@ -8,7 +8,7 @@
 
 typedef struct {
     uint8_t     langs;
-    uint8_t     padding[7];
+    uint8_t     _pad[7];
     const char *input_path;
     const char *output_path;
 } ParseResult;
@@ -21,3 +21,16 @@ typedef struct {
 
 ParseOut parse_args(uint64_t argc, char **argv);
 int64_t  parse_result_free(ParseResult *p);
+
+// Плохая идея использовать, ибо чтение с выделением от brk.
+// Так что с памятью будут траблы. Да и вообще мб всё сломается
+//
+// Но если что вот пример:
+// 
+// typedef struct {
+//     char* rax;
+//     uint32_t rdx;
+//     uint8_t _pad[4];
+// } ReadFileResult;
+
+// ReadFileResult read_file(char* filename);

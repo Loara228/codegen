@@ -27,6 +27,9 @@ int main(int argc, char **argv) {
     printf("input:  %s\n", res->input_path  ? res->input_path  : "(none)");
     printf("output: %s\n", res->output_path ? res->output_path : "(none)");
 
+    if (!res->input_path || !res->output_path)
+        printf("-i & -o args is required\n");
+
     parse_result_free(res);
     return 0;
 }

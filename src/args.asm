@@ -1,11 +1,6 @@
 global parse_args
 global parse_result_free
 
-SYS_MMAP    equ 9
-SYS_MUNMAP  equ 11
-PROT_RW     equ 3           ; PROT_READ | PROT_WRITE
-MAP_ANON    equ 0x22        ; MAP_PRIVATE | MAP_ANONYMOUS
-
 section .data
 ; АРГУМЕНТЫ:
     C_ARG   db "--c", 0
