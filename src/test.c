@@ -29,10 +29,13 @@ int main(int argc, char **argv) {
 
     if (!res->input_path || !res->output_path)
         printf("-i & -o args is required\n");
-    
-    ParseTagOut tag_out = parse_tag("012@456@89");
-    char* tag_test = "123@tag@78";
-    printf("parse_tag: %u, %u\n", tag_out.start_index, tag_out.len);
+
+    char* data = " a@my_tag@ \n\t\n field1:u32, \t\n\tfield2:str,";
+    DataParser* parser = parse_data((uintptr_t)data);
+    printf("parser: %p\n", parser);
+    printf("err_code: %u\n", parser->err_code);
+    printf("tag: %s\n", parser->brk_ptr_start);
+    printf("tag len: %u\n", parser->tag_len);
 
     return 0;
 }

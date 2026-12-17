@@ -20,10 +20,10 @@ make lib && gcc src/test.c build/codegen.o -o build/test
 Формат файла?
 
 ```
-@StructName
-field:u16
-text:str
-data:buf
+@StructName@
+    field:u16,
+    text:str,
+    data:buf,
 ```
 
 parse_tag(char*, start_index) -> end_index

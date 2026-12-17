@@ -38,3 +38,42 @@ strcmp:
 .not_equal:
     xor rax, rax
     ret
+
+; Принимает:
+; RDI - src | char*
+; RSI - dest | char*
+; Возвращает:
+; RAX - входной RSI
+strcpy:
+    mov     rax, rdi        ; сохранить адрес назначения
+
+.copy:
+    mov     dl, [rsi]       ; прочитать байт источника
+    mov     [rdi], dl       ; записать в назначение
+    inc     rsi
+    inc     rdi
+    test    dl, dl
+    jnz     .copy           ; остановиться после копирования нуля
+    ret
+
+; Принимает:
+; RDI - dest | char*
+; RSI - src  | char*
+; RDX - количество байт
+; Возвращает:
+; RAX - исходный адрес dest
+strncpy_n:
+    mov     rax, rdi        ; сохранить исходный адрес назначения
+    test    rdx, rdx
+    jz      .done           ; нулевое количество — ничего не копировать
+
+.copy:
+    mov     r8b, [rsi]      ; прочитать байт источника
+    mov     [rdi], r8b      ; записать в назначение
+    inc     rsi
+    inc     rdi
+    dec     rdx
+    jnz     .copy
+
+.done:
+    ret
