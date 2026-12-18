@@ -1,3 +1,5 @@
+global str_null_index
+
 section .text
 ; Поиск нулевого байта в строке.
 ; Не меняет регистры

@@ -1,0 +1,22 @@
+[package]
+name = "codegen-cli"
+version = "0.1.0"
+edition = "2024"
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+strip = true
+opt-level = "z"
+lto = true
+
+[[bin]]
+name = "codegen-cli"
+path = "src/main.rs"
+test = false
+bench = false
+
+[build-dependencies]
+nasm-rs = "*"

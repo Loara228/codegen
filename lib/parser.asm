@@ -162,7 +162,7 @@ parse_field:
     mov al, [rdi]
     call is_delimiter
     je .type_end
-    cmp ecx, 24
+    cmp ecx, 32
     jae .bad_type
     movzx eax, al
     shl eax, cl

@@ -1,3 +1,5 @@
+global read_file
+
 CHUNK equ 512
 
 section .text

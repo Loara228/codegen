@@ -12,16 +12,15 @@ typedef struct
     uint8_t _pad[7];
     const char *input_path;
     const char *output_path;
-} ParseArgsOut;
+} Args;
 
-// RAX:RDX (System V ABI)
 typedef struct
 {
-    ParseArgsOut *result;
+    Args *result;
     int64_t code;
-} ArgsOut;
+} ParseArgsResult;
 
-ArgsOut parse_args(uint64_t argc, char **argv);
+ParseArgsResult parse_args(uint64_t argc, char **argv);
 
 typedef struct
 {
@@ -29,21 +28,24 @@ typedef struct
     uint64_t len;
 } FieldsBuf;
 
-typedef struct __attribute__((packed)) {
-    const char *name;       /* указывает в исходную строку, без '\0' */
-    uint64_t    len;
-    uint8_t     type;
+typedef struct __attribute__((packed))
+{
+    const char *name;
+    uint64_t len;
+    uint8_t type;
 } FieldItem;
 
-typedef struct {
-    char *tag;              /* brk_ptr_start */
-    struct {
+typedef struct
+{
+    char *tag; /* brk_ptr_start */
+    struct
+    {
         FieldItem *ptr;
-        uint64_t   len;
-    } fields;
+        uint64_t len;
+    } fields; /* FieldsBuf */
     uint32_t tag_len;
-    uint8_t  reading_tag_flag;
-    uint8_t  err_code;
+    uint8_t reading_tag_flag;
+    uint8_t err_code;
 } DataParser;
 
 DataParser *parse_data(const char *data);

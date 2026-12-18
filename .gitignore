@@ -1,1 +1,4 @@
 /build
+/cli/target
+/cli/Cargo.lock
+/cli/example.txt
