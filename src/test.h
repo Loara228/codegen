@@ -26,18 +26,25 @@ ArgsOut parse_args(uint64_t argc, char **argv);
 typedef struct
 {
     void *ptr;
-    uint32_t len;
-    uint32_t cap;
-} FieldsVec;
+    uint64_t len;
+} FieldsBuf;
 
-typedef struct
-{
-    void *brk_ptr_start;
-    FieldsVec fields;
+typedef struct __attribute__((packed)) {
+    const char *name;       /* указывает в исходную строку, без '\0' */
+    uint64_t    len;
+    uint8_t     type;
+} FieldItem;
+
+typedef struct {
+    char *tag;              /* brk_ptr_start */
+    struct {
+        FieldItem *ptr;
+        uint64_t   len;
+    } fields;
     uint32_t tag_len;
-    uint8_t reading_tag_flag;
-    uint8_t err_code;
-    uint8_t _pad[2];
+    uint8_t  reading_tag_flag;
+    uint8_t  err_code;
 } DataParser;
 
-DataParser* parse_data(uintptr_t data);
+DataParser *parse_data(const char *data);
+void free_data_parser(void);

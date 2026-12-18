@@ -30,12 +30,21 @@ int main(int argc, char **argv) {
     if (!res->input_path || !res->output_path)
         printf("-i & -o args is required\n");
 
-    char* data = " a@my_tag@ \n\t\n field1:u32, \t\n\tfield2:str,";
-    DataParser* parser = parse_data((uintptr_t)data);
+    char* data = " a@my_tag@ \n\t\n field1:str, \t\n\tfield2:str,";
+    DataParser* parser = parse_data(data);
+    
     printf("parser: %p\n", parser);
     printf("err_code: %u\n", parser->err_code);
-    printf("tag: %s\n", parser->brk_ptr_start);
+    printf("tag: %s\n", parser->tag);
     printf("tag len: %u\n", parser->tag_len);
+
+    char*    item = (char*)parser->fields.ptr;
+    char*    name = *(char**)item;
+    uint64_t len  = *(uint64_t*)(item + 8);
+    uint8_t  type = *(uint8_t*)(item + 16);
+
+    printf("fields: %lu\n", parser->fields.len);
+    printf("field1 name: %.*s (len %lu, type %u)\n", (int)len, name, len, type);
 
     return 0;
 }
