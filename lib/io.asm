@@ -9,6 +9,159 @@ free_file:
     mov rax, SYS_BRK
     syscall
     ret
+
+; Принимает:
+; RDI - filename | char*
+; Возвращает:
+; RAX - Дескриптор
+create_file:
+    mov rax, SYS_OPEN
+    ; mov rdi, filename
+    mov rsi, O_WRONLY | O_CREATE | O_TRUNCATE
+    mov rdx, MODE
+    syscall
+    ret
+
+; Записывает строку, nul символ в конце не записывается
+; Не меняет входные регистры
+; Принимает:
+; RDI - filename | char*
+; RSI - данные | char* (nul terminated)
+; R8 - дескриптор
+write_to_file:
+    push rdi
+    push rsi
+    push r8
+
+    mov rdi, rsi
+    call str_null_index
+
+    mov rdx, rax
+    mov rax, SYS_WRITE
+    mov rdi, r8
+    syscall
+
+    pop r8
+    pop rsi
+    pop rdi
+    ret
+
+; Записывает строку в нижнем регистре (ASCII), nul символ не записывается
+; Не меняет входные регистры
+; Принимает:
+; RDI - filename | char*
+; RSI - данные   | char* (nul terminated)
+; R8  - дескриптор
+write_to_file_lower:
+    push rbp
+    mov rbp, rsp
+    push rdi
+    push rsi
+    push r8
+    push rbx
+
+    mov rdi, rsi
+    call str_null_index
+    mov rdx, rax
+    test rdx, rdx
+    jz .done
+
+    ; Выделяем место на стеке под копию строки (выравниваем по 16 байт)
+    mov rbx, rdx
+    add rbx, 15
+    and rbx, -16
+    sub rsp, rbx
+
+    ; Копируем в lowercase (A-Z -> a-z)
+    xor rcx, rcx            ; индекс
+.copy_loop:
+    mov al, [rsi + rcx]
+    cmp al, 'A'
+    jb .store
+    cmp al, 'Z'
+    ja .store
+    add al, 32              ; 'a' - 'A'
+.store:
+    mov [rsp + rcx], al
+    inc rcx
+    cmp rcx, rdx
+    jl .copy_loop
+
+    mov rax, SYS_WRITE
+    mov rdi, r8
+    mov rsi, rsp            ; адрес временного буфера
+    ; mov rdx = len
+    syscall
+
+    add rsp, rbx            ; освобождаем буфер
+
+.done:
+    pop rbx
+    pop r8
+    pop rsi
+    pop rdi
+    pop rbp
+    ret
+
+
+; Записывает строку в верхнем регистре (ASCII), nul символ не записывается
+; Не меняет входные регистры
+; Принимает:
+; RDI - filename | char*
+; RSI - данные   | char* (nul terminated)
+; R8  - дескриптор
+write_to_file_upper:
+    push rbp
+    mov rbp, rsp
+    push rdi
+    push rsi
+    push r8
+    push rbx
+
+    mov rdi, rsi
+    call str_null_index
+    mov rdx, rax            ; RDX = длина строки
+    test rdx, rdx
+    jz .done
+
+    ; Выделяем место на стеке под копию строки (выравниваем по 16 байт)
+    mov rbx, rdx
+    add rbx, 15
+    and rbx, -16
+    sub rsp, rbx
+
+    ; Копируем (a-z -> A-Z)
+    xor rcx, rcx
+.copy_loop:
+    mov al, [rsi + rcx]
+    cmp al, 'a'
+    jb .store
+    cmp al, 'z'
+    ja .store
+    sub al, 32              ; 'a' - 'A'
+.store:
+    mov [rsp + rcx], al
+    inc rcx
+    cmp rcx, rdx
+    jl .copy_loop
+
+    ; Записываем преобразованный буфер из стека в файл
+    mov rax, SYS_WRITE
+    mov rdi, r8
+    mov rsi, rsp
+    syscall
+
+    add rsp, rbx
+
+.done:
+    pop rbx
+    pop r8
+    pop rsi
+    pop rdi
+    pop rbp
+    ret
+
+
 ; Принимает:
 ; RDI - filename        | char*
 ; Возвращает:

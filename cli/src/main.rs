@@ -29,8 +29,6 @@ pub extern "C" fn _start() -> ! {
     );
 }
 extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
-    write(STDOUT, b"hello world!\n");
-
     let out = unsafe { parse_args(argc, argv) };
     if out.code != 0 {
         let err_str = match out.code {
@@ -126,13 +124,17 @@ extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
     let fields_len = parser.fields.len;
     while i < fields_len {
         unsafe {
-            let field_ptr: *const FieldItem = parser.fields.ptr.wrapping_add(i.wrapping_mul(size_of::<FieldItem>())) as _;
+            let field_ptr: *const FieldItem = parser
+                .fields
+                .ptr
+                .wrapping_add(i.wrapping_mul(size_of::<FieldItem>()))
+                as _;
             let field = match field_ptr.as_ref() {
                 Some(x) => x,
                 None => {
                     write(STDERR, b"field item cast failed\n");
                     exit(1)
-                },
+                }
             };
             write_n(STDOUT, field.name, field.len);
             write(STDOUT, b"\n");
@@ -140,6 +142,20 @@ extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
         }
     }
 
+    if args.langs.contains(LangFlags::C) {
+        let err_code = unsafe { write_output_c(args.output_path, parser) };
+        if err_code != 0 {
+            let err_str = match err_code {
+                1 => "failed to open file\n",
+                _ => "unknown error code\n",
+            };
+            write(STDERR, b"write_output_c error: ");
+            write(STDERR, err_str.as_bytes());
+            exit(1)
+        }
+    }
+
+    write(STDOUT, b"done\n");
     exit(0);
 }
 
@@ -211,6 +227,8 @@ mod lib {
         pub unsafe fn str_null_index(str: *const u8) -> usize;
         pub unsafe fn parse_data(data: *const u8) -> *const DataParser;
         pub unsafe fn free_data_parser();
+
+        pub unsafe fn write_output_c(filename: *const u8, parser: *const DataParser) -> usize;
     }
 }
 

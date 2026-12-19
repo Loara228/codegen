@@ -9,9 +9,15 @@ SYS_EXIT    equ 60
 
 SYS_BRK     equ 12
 
+; Флаги чтения SYS_READ
 O_RDONLY    equ 0
 O_WRONLY    equ 0x1
 O_RDWR      equ 0x2
+
+; Флаги записи SYS_WRITE
+O_WRONLY    equ 1o
+O_CREATE    equ 100o
+O_TRUNCATE  equ 1000o
 
 STDOUT      equ 0x1
 STDERR      equ 0x2
@@ -21,3 +27,4 @@ STDERR      equ 0x2
 
 %INCLUDE "args.asm"     ; парсинг аргументов
 %INCLUDE "parser.asm"   ; парсер входного файла
+%INCLUDE "writer.asm"   ; выходные файлы
