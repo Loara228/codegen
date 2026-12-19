@@ -26,6 +26,27 @@ create_file:
 ; Не меняет входные регистры
 ; Принимает:
 ; RDI - filename | char*
+; RSI - данные
+; RDX - длина
+; R8 - дескриптор
+write_to_file_n:
+    push rdi
+    push rsi
+    push r8
+
+    mov rax, SYS_WRITE
+    mov rdi, r8
+    syscall
+
+    pop r8
+    pop rsi
+    pop rdi
+    ret
+
+; Записывает строку, nul символ в конце не записывается
+; Не меняет входные регистры
+; Принимает:
+; RDI - filename | char*
 ; RSI - данные | char* (nul terminated)
 ; R8 - дескриптор
 write_to_file:
