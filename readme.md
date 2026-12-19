@@ -12,3 +12,5 @@
     buffuer:    data
 
 ```
+
+`❯ cargo run -- -i "example.txt" -o "c_output.c" --rs --c`

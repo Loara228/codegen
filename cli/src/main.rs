@@ -117,30 +117,30 @@ extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
         exit(1)
     }
 
-    write_n(STDOUT, parser.tag, parser.tag_len as usize);
-    write(STDOUT, b"\n");
+    // write_n(STDOUT, parser.tag, parser.tag_len as usize);
+    // write(STDOUT, b"\n");
 
-    let mut i = 0;
-    let fields_len = parser.fields.len;
-    while i < fields_len {
-        unsafe {
-            let field_ptr: *const FieldItem = parser
-                .fields
-                .ptr
-                .wrapping_add(i.wrapping_mul(size_of::<FieldItem>()))
-                as _;
-            let field = match field_ptr.as_ref() {
-                Some(x) => x,
-                None => {
-                    write(STDERR, b"field item cast failed\n");
-                    exit(1)
-                }
-            };
-            write_n(STDOUT, field.name, field.len);
-            write(STDOUT, b"\n");
-            i = i.wrapping_add(1);
-        }
-    }
+    // let mut i = 0;
+    // let fields_len = parser.fields.len;
+    // while i < fields_len {
+    //     unsafe {
+    //         let field_ptr: *const FieldItem = parser
+    //             .fields
+    //             .ptr
+    //             .wrapping_add(i.wrapping_mul(size_of::<FieldItem>()))
+    //             as _;
+    //         let field = match field_ptr.as_ref() {
+    //             Some(x) => x,
+    //             None => {
+    //                 write(STDERR, b"field item cast failed\n");
+    //                 exit(1)
+    //             }
+    //         };
+    //         write_n(STDOUT, field.name, field.len);
+    //         write(STDOUT, b"\n");
+    //         i = i.wrapping_add(1);
+    //     }
+    // }
 
     if args.langs.contains(LangFlags::C) {
         let err_code = unsafe { write_output_c(args.output_path, parser) };
