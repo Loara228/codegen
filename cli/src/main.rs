@@ -142,6 +142,19 @@ extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
     //     }
     // }
 
+    if args.langs.contains(LangFlags::H) {
+        let err_code = unsafe { write_output_h(args.output_path, parser) };
+        if err_code != 0 {
+            let err_str = match err_code {
+                1 => "failed to open file\n",
+                _ => "unknown error code\n",
+            };
+            write(STDERR, b"write_output_h error: ");
+            write(STDERR, err_str.as_bytes());
+            exit(1)
+        }
+    }
+
     if args.langs.contains(LangFlags::C) {
         let err_code = unsafe { write_output_c(args.output_path, parser) };
         if err_code != 0 {
@@ -228,6 +241,7 @@ mod lib {
         pub unsafe fn parse_data(data: *const u8) -> *const DataParser;
         pub unsafe fn free_data_parser();
 
+        pub unsafe fn write_output_h(filename: *const u8, parser: *const DataParser) -> usize;
         pub unsafe fn write_output_c(filename: *const u8, parser: *const DataParser) -> usize;
     }
 }

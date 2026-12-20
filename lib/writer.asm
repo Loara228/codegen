@@ -1,5 +1,6 @@
 
 global write_output_c
+global write_output_h
 
 MODE equ 0644o ; rw-r--r--
 NL equ 0xA
@@ -7,7 +8,7 @@ TAB equ 0x9
 QUOTE equ 0x22
 
 section .rodata
-c_start db "// С SECTION:", NL, "#include ", QUOTE, "binary_formatter.h", QUOTE, NL, NL, 0
+c_start db NL, "// С SECTION:", NL, "#include ", QUOTE, "binary_formatter.h", QUOTE, NL, NL, 0
 
 c_frag_ser_1 db "unsigned char *ser_", 0
 ; tag (lowercase)
@@ -80,7 +81,7 @@ section .text
 
 ; Принимает:
 ; RDI - filename | char*    (не портится)
-; RSI - DataParser*         (не портится)
+; RSI - DataParser*
 ; Возвращает:
 ; RAX - код ошибки (0 - success, 1 - failed to open)
 write_output_c:
@@ -321,9 +322,55 @@ write_output_c:
     ret
 
 section .rodata
-h_start db "// H SECTION:", NL, "#pragma once", NL
-; DEFINE STRUCTS
+h_start db NL, "// H SECTION:", NL, "#pragma once", NL, NL, "#include <stdint.h>", NL, "#include <stddef.h>", NL, NL, "#define ", 0
+; tag (upper)
+h_frag_models_1 db "_PACKET_TAG ", QUOTE, 0
+; tag 
+h_frag_models_2 db "Packet", QUOTE, NL, "typedef struct {", NL, TAB, 0
+; fields
+h_fields_semicolon db ';', NL, TAB, 0
+h_frag_models_3 db NL, "} ", 0
+; tag
+h_frag_models_4 db "Packet;", NL, NL, 0
 
+h_frag_1 db "#ifdef __cplusplus", NL, "extern ", QUOTE, 'C', QUOTE, " {", NL, "#endif", NL, NL, "unsigned char *ser_", 0
+; tag (lower)
+h_frag_2 db "_packet(const ", 0
+; tag
+h_frag_3 db "Packet *pk, size_t *out_size);", NL, "void free_", 0
+; tag (lower)
+h_frag_4 db "_packet(", 0
+; tag
+h_frag_5 db "Packet *pk);", NL, "int de_", 0
+; tag (lower)
+h_frag_6 db "_packet(const unsigned char *data, size_t len, ", 0
+; tag
+h_frag_7 db "Packet *pk);", NL, NL, "#ifdef __cplusplus", NL, '}', NL, "#endif", 0
+
+h_type_u8:    db "uint8_t ", 0
+h_type_u16:   db "uint16_t ", 0
+h_type_u32:   db "uint32_t ", 0
+h_type_u64:   db "uint64_t ", 0
+h_type_i8:    db "int8_t ", 0
+h_type_i16:   db "int16_t ", 0
+h_type_i32:   db "int32_t ", 0
+h_type_i64:   db "int64_t ", 0
+h_type_f32:   db "float ", 0
+h_type_f64:   db "double ", 0
+h_type_str:   db "char* ", 0
+h_type_data:  db "char* ", 0
+
+h_type_names:
+    dq 0, h_type_u8, h_type_u16, h_type_u32, h_type_u64
+    dq h_type_i8, h_type_i16, h_type_i32, h_type_i64
+    dq h_type_f32, h_type_f64, h_type_str, h_type_data
+
+section .text
+; Принимает:
+; RDI - filename | char*    (не портится)
+; RSI - DataParser*
+; Возвращает:
+; RAX - код ошибки (0 - success, 1 - failed to open)
 write_output_h:
     mov r15, rsi    ; DataParser*
 
@@ -331,6 +378,111 @@ write_output_h:
     test rax, rax
     js .err_open
     mov r8, rax     ; fd
+
+    mov rsi, h_start
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file_upper
+
+    mov rsi, h_frag_models_1
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, h_frag_models_2
+    call write_to_file
+
+    ; ============ fields begin (h_models) ============ 
+    xor r9, r9   ; counter
+    mov r13, [r15 + DataParser.fields + FieldsBuf.len]
+    test r13, r13
+    jz .h_fields_done
+
+.h_fields_loop:
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    movzx r14, byte [rax + r14 + 16]    ; код типа (1..TYPE_COUNT)
+
+    lea rsi, [rel h_type_names]
+    mov rsi, [rsi + r14 * 8]
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rsi, h_fields_semicolon
+    call write_to_file
+
+; .h_next_field:
+    inc r9
+    cmp r9, r13
+    jb .h_fields_loop
+
+
+; ============ fields end ============ 
+.h_fields_done:
+    mov rsi, h_frag_models_3
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, h_frag_models_4
+    call write_to_file
+
+    mov rsi, h_frag_1
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file_lower
+
+    mov rsi, h_frag_2
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, h_frag_3
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file_lower
+
+    mov rsi, h_frag_4
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, h_frag_5
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file_lower
+
+    mov rsi, h_frag_6
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, h_frag_7
+    call write_to_file
+    
+
+    mov rax, SYS_CLOSE
+    mov rdi, r8
+    syscall
+
+    xor eax, eax
+    ret
 
 .err_open:
     mov eax, 1
