@@ -72,9 +72,8 @@ extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
 
     // По идеи если вызвать sys_brk с этим адресом,
     // то мы полностью отчищаем:
-    // input file
-    // parser
-    // output file
+    // содержимое входного файла
+    // парсер + его буфер полей
     let (data, code) = unsafe {
         let r = read_file(args.input_path);
         // (rax:rdx)
@@ -124,6 +123,9 @@ extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
     }
     if args.langs.contains(LangFlags::C) {
         unsafe {write_output_c(args.output_path, parser, fd)};
+    }
+    if args.langs.contains(LangFlags::RS) {
+        unsafe {write_output_rs(args.output_path, parser, fd)};
     }
 
     close_file(fd);
@@ -195,14 +197,18 @@ mod lib {
 
     #[link(name = "codegen", kind = "static")]
     unsafe extern "C" {
-        pub unsafe fn parse_args(argc: isize, argv: *const *const u8) -> ParseArgsResult;
-        pub unsafe fn read_file(filename: *const u8) -> u128; // RDX:RAX
         pub unsafe fn str_null_index(str: *const u8) -> usize;
-        pub unsafe fn parse_data(data: *const u8) -> *const DataParser;
-        pub unsafe fn free_data_parser();
 
-        pub unsafe fn write_output_h(filename: *const u8, parser: *const DataParser, fd: isize) -> usize;
-        pub unsafe fn write_output_c(filename: *const u8, parser: *const DataParser, fd: isize) -> usize;
+        pub unsafe fn parse_args(argc: isize, argv: *const *const u8) -> ParseArgsResult;
+
+        pub unsafe fn read_file(filename: *const u8) -> u128; // RDX:RAX
+
+        pub unsafe fn parse_data(data: *const u8) -> *const DataParser;
+        // pub unsafe fn free_data_parser();
+
+        pub unsafe fn write_output_rs(filename: *const u8, parser: *const DataParser, fd: isize);
+        pub unsafe fn write_output_h(filename: *const u8, parser: *const DataParser, fd: isize);
+        pub unsafe fn write_output_c(filename: *const u8, parser: *const DataParser, fd: isize);
     }
 }
 
@@ -268,21 +274,6 @@ use crate::STDOUT;
                 in("rdi") fd,
                 in("rsi") buf.as_ptr(),
                 in("rdx") buf.len(),
-                out("rcx") _,
-                out("r11") _,
-                options(nostack, preserves_flags)
-            );
-        }
-    }
-
-    pub fn write_n(fd: usize, buf: *const u8, len: usize) {
-        unsafe {
-            asm!(
-                "syscall",
-                in("rax") 1,
-                in("rdi") fd,
-                in("rsi") buf,
-                in("rdx") len,
                 out("rcx") _,
                 out("r11") _,
                 options(nostack, preserves_flags)

@@ -1,6 +1,7 @@
 
 global write_output_c
 global write_output_h
+global write_output_rs
 
 NL equ 0xA
 TAB equ 0x9
@@ -89,8 +90,8 @@ write_output_c:
     push r14
     push r13
     push r12
-    mov r15, rsi    ; DataParser*
 
+    mov r15, rsi    ; DataParser*
     mov r8, rdx
 
     mov rsi, c_start
@@ -355,8 +356,12 @@ section .text
 ; RDI - filename | char*    (не портится)
 ; RSI - DataParser*
 write_output_h:
-    mov r15, rsi    ; DataParser*
+    push r15
+    push r14
+    push r13
+    push r12
 
+    mov r15, rsi    ; DataParser*
     mov r8, rdx
 
     mov rsi, h_start
@@ -457,6 +462,227 @@ write_output_h:
     call write_to_file
     
     xor eax, eax
+    pop r12
+    pop r13
+    pop r14
+    pop r15
     ret
 
+section .data
+rs_raw_1 db NL, "// RS (raw) SECTION:", NL, "use std::{ffi::{CStr, c_char, c_int}, ptr};", NL, NL, "#[derive(Default)]", NL, "#[repr(C)]", NL, "pub struct Raw", 0
+; tag
+rs_raw_2 db "Packet {", NL, 0
+; raw fields
+rs_raw_3 db "}", NL, NL, "unsafe extern ", QUOTE, 'C', QUOTE, " {", NL, TAB, "pub unsafe fn ser_", 0
+; tag (lower)
+rs_raw_4 db "_packet(pk: *const Raw", 0
+; tag
+rs_raw_5 db "Packet, out_size: *mut usize) -> *const u8;", NL, TAB, "pub unsafe fn free_", 0
+; tag (lower)
+rs_raw_6 db "_packet(pk: *mut Raw", 0
+; tag
+rs_raw_7 db "Packet);", NL, TAB, "pub unsafe fn de_", 0
+; tag (lower)
+rs_raw_8 db "_packet(data: *const u8, size: usize, pk: *mut Raw", 0
+; tag
+rs_raw_9 db "acket) -> c_int;", NL, '}', NL, "// RS SECTION:", NL, 0
+
+rs_raw_field_mod db TAB, "pub ", 0
+
+rs_raw_type_u8:    db ": u8,", NL, 0
+rs_raw_type_u16:   db ": u16,", NL, 0
+rs_raw_type_u32:   db ": u32,", NL, 0
+rs_raw_type_u64:   db ": u64,", NL, 0
+rs_raw_type_i8:    db ": i8,", NL, 0
+rs_raw_type_i16:   db ": i16,", NL, 0
+rs_raw_type_i32:   db ": i32,", NL, 0
+rs_raw_type_i64:   db ": i64,", NL, 0
+rs_raw_type_f32:   db ": f32,", NL, 0
+rs_raw_type_f64:   db ": f64,", NL, 0
+rs_raw_type_str:   db ": *const c_char,", NL, 0
+rs_raw_type_data:  db ": *const u8,", NL, 0
+
+rs_raw_type_names:
+    dq 0, rs_raw_type_u8, rs_raw_type_u16, rs_raw_type_u32, rs_raw_type_u64
+    dq rs_raw_type_i8, rs_raw_type_i16, rs_raw_type_i32, rs_raw_type_i64
+    dq rs_raw_type_f32, rs_raw_type_f64, rs_raw_type_str, rs_raw_type_data
+
+rs_frag_1 db "#[derive(Debug)]", NL, "pub struct ", 0
+; tag
+rs_frag_2 db "Packet {", NL, 0
+; fields
+rs_frag_3 db "}", NL, NL, "impl ", 0
+; tag
+rs_frag_4 db "Packet {", 0
+
+rs_type_u8:    db ": u8,", NL, 0
+rs_type_u16:   db ": u16,", NL, 0
+rs_type_u32:   db ": u32,", NL, 0
+rs_type_u64:   db ": u64,", NL, 0
+rs_type_i8:    db ": i8,", NL, 0
+rs_type_i16:   db ": i16,", NL, 0
+rs_type_i32:   db ": i32,", NL, 0
+rs_type_i64:   db ": i64,", NL, 0
+rs_type_f32:   db ": f32,", NL, 0
+rs_type_f64:   db ": f64,", NL, 0
+rs_type_str:   db ": CString,", NL, 0
+rs_type_data:  db ": *const u8,", NL, 0
+
+rs_type_names:
+    dq 0, rs_type_u8, rs_type_u16, rs_type_u32, rs_type_u64
+    dq rs_type_i8, rs_type_i16, rs_type_i32, rs_type_i64
+    dq rs_type_f32, rs_type_f64, rs_type_str, rs_type_data
+
+section .text
+; Принимает:
+; RDI - filename | char*    (не портится)
+; RSI - DataParser*
 write_output_rs:
+    push r15
+    push r14
+    push r13
+    push r12
+
+    mov r15, rsi    ; DataParser*
+    mov r8, rdx
+
+    mov rsi, rs_raw_1
+    call write_to_file
+
+
+    mov rsi, [r15]
+    call write_to_file
+
+
+    mov rsi, rs_raw_2
+    call write_to_file
+
+    ; ============ fields begin (rs_raw) ============ 
+    xor r9, r9   ; counter
+    mov r13, [r15 + DataParser.fields + FieldsBuf.len]
+    test r13, r13
+    jz .rs_raw_fields_done
+
+.rs_raw_fields_loop:
+    mov rsi, rs_raw_field_mod
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    movzx r14, byte [rax + r14 + 16]    ; код типа (1..TYPE_COUNT)
+
+    lea rsi, [rel rs_raw_type_names]
+    mov rsi, [rsi + r14 * 8]
+    call write_to_file
+
+; .rs_raw_next_field:
+    inc r9
+    cmp r9, r13
+    jb .rs_raw_fields_loop
+
+
+; ============ fields end ============ 
+.rs_raw_fields_done:
+    mov rsi, rs_raw_3
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file_lower
+
+    mov rsi, rs_raw_4
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_raw_5
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file_lower
+
+    mov rsi, rs_raw_6
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_raw_7
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file_lower
+
+    mov rsi, rs_raw_8
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_raw_9
+    call write_to_file
+
+    mov rsi, rs_frag_1
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_2
+    call write_to_file
+
+
+    ; ============ fields begin (rs) ============ 
+    xor r9, r9   ; counter
+    mov r13, [r15 + DataParser.fields + FieldsBuf.len]
+    test r13, r13
+    jz .rs_fields_done
+
+.rs_fields_loop:
+    mov rsi, rs_raw_field_mod
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    movzx r14, byte [rax + r14 + 16]    ; код типа (1..TYPE_COUNT)
+
+    lea rsi, [rel rs_type_names]
+    mov rsi, [rsi + r14 * 8]
+    call write_to_file
+
+; .rs_next_field:
+    inc r9
+    cmp r9, r13
+    jb .rs_fields_loop
+
+
+; ============ fields end ============ 
+.rs_fields_done:
+    mov rsi, rs_frag_3
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    xor eax, eax
+    pop r12
+    pop r13
+    pop r14
+    pop r15
+    ret

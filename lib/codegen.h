@@ -50,3 +50,8 @@ typedef struct
 
 DataParser *parse_data(const char *data);
 void free_data_parser(void);
+
+
+// void write_output_h(...);
+// void write_output_c(...);
+// void write_output_rs(...);
