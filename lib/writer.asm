@@ -2,7 +2,6 @@
 global write_output_c
 global write_output_h
 
-MODE equ 0644o ; rw-r--r--
 NL equ 0xA
 TAB equ 0x9
 QUOTE equ 0x22
@@ -82,6 +81,7 @@ section .text
 ; Принимает:
 ; RDI - filename | char*    (не портится)
 ; RSI - DataParser*
+; RDX - дескриптор
 ; Возвращает:
 ; RAX - код ошибки (0 - success, 1 - failed to open)
 write_output_c:
@@ -91,10 +91,7 @@ write_output_c:
     push r12
     mov r15, rsi    ; DataParser*
 
-    call create_file
-    test rax, rax
-    js .err_open
-    mov r8, rax     ; fd
+    mov r8, rdx
 
     mov rsi, c_start
     call write_to_file
@@ -303,24 +300,12 @@ write_output_c:
     mov rsi, c_frag_de_6
     call write_to_file
 
-    mov rax, SYS_CLOSE
-    mov rdi, r8
-    syscall
-
     xor eax, eax
     pop r12
     pop r13
     pop r14
     pop r15
     ret
-.err_open:
-    mov eax, 1
-    pop r12
-    pop r13
-    pop r14
-    pop r15
-    ret
-
 section .rodata
 h_start db NL, "// H SECTION:", NL, "#pragma once", NL, NL, "#include <stdint.h>", NL, "#include <stddef.h>", NL, NL, "#define ", 0
 ; tag (upper)
@@ -369,15 +354,10 @@ section .text
 ; Принимает:
 ; RDI - filename | char*    (не портится)
 ; RSI - DataParser*
-; Возвращает:
-; RAX - код ошибки (0 - success, 1 - failed to open)
 write_output_h:
     mov r15, rsi    ; DataParser*
 
-    call create_file
-    test rax, rax
-    js .err_open
-    mov r8, rax     ; fd
+    mov r8, rdx
 
     mov rsi, h_start
     call write_to_file
@@ -476,16 +456,7 @@ write_output_h:
     mov rsi, h_frag_7
     call write_to_file
     
-
-    mov rax, SYS_CLOSE
-    mov rdi, r8
-    syscall
-
     xor eax, eax
-    ret
-
-.err_open:
-    mov eax, 1
     ret
 
 write_output_rs:

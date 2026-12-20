@@ -117,56 +117,16 @@ extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
         exit(1)
     }
 
-    // write_n(STDOUT, parser.tag, parser.tag_len as usize);
-    // write(STDOUT, b"\n");
-
-    // let mut i = 0;
-    // let fields_len = parser.fields.len;
-    // while i < fields_len {
-    //     unsafe {
-    //         let field_ptr: *const FieldItem = parser
-    //             .fields
-    //             .ptr
-    //             .wrapping_add(i.wrapping_mul(size_of::<FieldItem>()))
-    //             as _;
-    //         let field = match field_ptr.as_ref() {
-    //             Some(x) => x,
-    //             None => {
-    //                 write(STDERR, b"field item cast failed\n");
-    //                 exit(1)
-    //             }
-    //         };
-    //         write_n(STDOUT, field.name, field.len);
-    //         write(STDOUT, b"\n");
-    //         i = i.wrapping_add(1);
-    //     }
-    // }
+    let fd = create_file(args.output_path); 
 
     if args.langs.contains(LangFlags::H) {
-        let err_code = unsafe { write_output_h(args.output_path, parser) };
-        if err_code != 0 {
-            let err_str = match err_code {
-                1 => "failed to open file\n",
-                _ => "unknown error code\n",
-            };
-            write(STDERR, b"write_output_h error: ");
-            write(STDERR, err_str.as_bytes());
-            exit(1)
-        }
+        unsafe {write_output_h(args.output_path, parser, fd)};
+    }
+    if args.langs.contains(LangFlags::C) {
+        unsafe {write_output_c(args.output_path, parser, fd)};
     }
 
-    if args.langs.contains(LangFlags::C) {
-        let err_code = unsafe { write_output_c(args.output_path, parser) };
-        if err_code != 0 {
-            let err_str = match err_code {
-                1 => "failed to open file\n",
-                _ => "unknown error code\n",
-            };
-            write(STDERR, b"write_output_c error: ");
-            write(STDERR, err_str.as_bytes());
-            exit(1)
-        }
-    }
+    close_file(fd);
 
     write(STDOUT, b"done\n");
     exit(0);
@@ -241,13 +201,64 @@ mod lib {
         pub unsafe fn parse_data(data: *const u8) -> *const DataParser;
         pub unsafe fn free_data_parser();
 
-        pub unsafe fn write_output_h(filename: *const u8, parser: *const DataParser) -> usize;
-        pub unsafe fn write_output_c(filename: *const u8, parser: *const DataParser) -> usize;
+        pub unsafe fn write_output_h(filename: *const u8, parser: *const DataParser, fd: isize) -> usize;
+        pub unsafe fn write_output_c(filename: *const u8, parser: *const DataParser, fd: isize) -> usize;
     }
 }
 
 mod sys_call {
     use core::arch::asm;
+
+use crate::STDOUT;
+
+    pub fn create_file(filename: *const u8) -> isize {
+        // SYS_OPEN    equ 2
+        // O_WRONLY    equ 1o
+        // O_CREATE    equ 100o
+        // O_TRUNCATE  equ 1000o      ; 0x241
+        // MODE equ 0644o ; rw-r--r-- ; 0x1a4
+        unsafe {
+            let fd: isize;
+            asm!(
+                "mov rax, 0x2",
+                "mov rsi, 0x241",
+                "mov rdx, 0x1a4",
+                "syscall",
+                "test rax, rax",
+                "js 2f",
+                "jmp 3f",
+                "2:",
+                "call {exit}",
+                "3:",
+                exit = sym failed_to_create_file,
+                inout("rdi") filename => _,
+                out("rsi") _,
+                out("rdx") _,
+                out("rcx") _,
+                out("r11") _,
+                out("rax") fd,
+            );
+            fd
+        }
+    }
+
+    pub extern "C" fn failed_to_create_file() -> ! {
+        write(STDOUT, b"failed to create file\n");
+        exit(1);
+    }
+
+    pub fn close_file(fd: isize) {
+        unsafe {
+            asm!(
+                "syscall",
+                in("rax") 0x3,
+                in("rdi") fd,
+                out("rcx") _,
+                out("r11") _,
+                options(nostack, preserves_flags)
+            )
+        }
+    }
 
     pub fn write(fd: usize, buf: &[u8]) {
         unsafe {

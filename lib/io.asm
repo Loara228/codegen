@@ -1,26 +1,26 @@
 global read_file
 
 CHUNK equ 512
+MODE equ 0644o ; rw-r--r--
 
 section .text
 ; Принимает:
-; RDI - указатель       | char*
-free_file:
-    mov rax, SYS_BRK
-    syscall
-    ret
+; ; RDI - filename | char*
+; ; Возвращает:
+; ; RAX - Дескриптор
+; create_file:
+;     mov rax, SYS_OPEN
+;     ; mov rdi, filename
+;     mov rsi, O_WRONLY | O_CREATE | O_TRUNCATE
+;     mov rdx, MODE
+;     syscall
+;     ret
 
-; Принимает:
-; RDI - filename | char*
-; Возвращает:
-; RAX - Дескриптор
-create_file:
-    mov rax, SYS_OPEN
-    ; mov rdi, filename
-    mov rsi, O_WRONLY | O_CREATE | O_TRUNCATE
-    mov rdx, MODE
-    syscall
-    ret
+; ; Принимает:
+; ; RDI - Дескриптор
+; close_file:
+;     mov rax, SYS_CLOSE
+;     syscall
 
 ; Записывает строку, nul символ в конце не записывается
 ; Не меняет входные регистры
@@ -309,14 +309,14 @@ linux_println:
     add rsp, 8
     ret
 
-; Успешный выход
-exit:
-    xor edi, edi
-    mov rax, SYS_EXIT
-    syscall
+; ; Успешный выход
+; exit:
+;     xor edi, edi
+;     mov rax, SYS_EXIT
+;     syscall
 
-; Неудачное выполнение программы
-fail_exit:
-    mov rdi, 1
-    mov rax, SYS_EXIT
-    syscall
+; ; Неудачное выполнение программы
+; fail_exit:
+;     mov rdi, 1
+;     mov rax, SYS_EXIT
+;     syscall

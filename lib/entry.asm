@@ -47,7 +47,7 @@ _start:
     call println
 
     pop rdi                 ; input*
-    call free_file
+    ; call free_file
     
     jmp exit
 
