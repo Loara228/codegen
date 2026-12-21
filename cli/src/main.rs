@@ -12,6 +12,8 @@ use sys_call::*;
 const STDOUT: usize = 1;
 const STDERR: usize = 2;
 
+const HELP_MSG: &'static [u8] = b"codegen-cli\nA lightweight code generator.\n\nUSAGE:\n    codegen-cli -i <FILE1> -o <FILE2> [OPTIONS]\n\nREQUIRED:\n    -i <FILE1>      Path to the input file\n    -o <FILE2>      Path to the output file\n\nOPTIONS:\n    --c             Generate .c file\n    --h             Generate .h file\n    --rs            Generate .rs file\n\n    -h\n    -help\n";
+
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
     unsafe { asm!("mov rax, 60", "mov rdi, 1", "syscall", options(noreturn)) }
@@ -30,6 +32,7 @@ pub extern "C" fn _start() -> ! {
 }
 extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
     let out = unsafe { parse_args(argc, argv) };
+
     if out.code != 0 {
         let err_str = match out.code {
             1 => "too few arguments\n",
@@ -55,6 +58,11 @@ extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
             }
         }
     };
+
+    if args.help == 1 {
+        write(STDOUT, HELP_MSG);
+        exit(0)
+    }
 
     if args.input_path.is_null() {
         write(STDERR, b"input file is missing\n");
@@ -116,16 +124,16 @@ extern "C" fn main(argc: isize, argv: *const *const u8) -> ! {
         exit(1)
     }
 
-    let fd = create_file(args.output_path); 
+    let fd = create_file(args.output_path);
 
     if args.langs.contains(LangFlags::H) {
-        unsafe {write_output_h(args.output_path, parser, fd)};
+        unsafe {write_output_h(parser, fd)};
     }
     if args.langs.contains(LangFlags::C) {
-        unsafe {write_output_c(args.output_path, parser, fd)};
+        unsafe {write_output_c(parser, fd)};
     }
     if args.langs.contains(LangFlags::RS) {
-        unsafe {write_output_rs(args.output_path, parser, fd)};
+        unsafe {write_output_rs(parser, fd)};
     }
 
     close_file(fd);
@@ -150,9 +158,11 @@ mod lib {
     pub struct Args {
         // Allocated in bss section
         pub langs: LangFlags,
-        _pad: [u8; 7],
+        _pad1: [u8; 7],
         pub input_path: *const u8,
         pub output_path: *const u8,
+        pub help: u8,
+        _pad2: [u8; 7],
     }
 
     #[repr(u8)]
@@ -206,9 +216,9 @@ mod lib {
         pub unsafe fn parse_data(data: *const u8) -> *const DataParser;
         // pub unsafe fn free_data_parser();
 
-        pub unsafe fn write_output_rs(filename: *const u8, parser: *const DataParser, fd: isize);
-        pub unsafe fn write_output_h(filename: *const u8, parser: *const DataParser, fd: isize);
-        pub unsafe fn write_output_c(filename: *const u8, parser: *const DataParser, fd: isize);
+        pub unsafe fn write_output_rs(parser: *const DataParser, fd: isize);
+        pub unsafe fn write_output_h(parser: *const DataParser, fd: isize);
+        pub unsafe fn write_output_c(parser: *const DataParser, fd: isize);
     }
 }
 

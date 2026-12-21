@@ -2,9 +2,11 @@ global parse_args
 
 struc ParseArgsOut
     .langs       resb 1
-    .padding     resb 7
+    .padding1    resb 7
     .input_path  resq 1
     .output_path resq 1
+    .help        resb 1
+    .padding2    resb 7 
 endstruc
 
 section .bss
@@ -17,6 +19,8 @@ section .data
     RS_ARG  db "--rs", 0
     INPUT   db "-i", 0
     OUTPUT  db "-o", 0
+    HELP    db "-h", 0
+    HELP2   db "-help", 0
 
 ; ParseArgsOut.langs
     FILE_NONE    equ 0
@@ -58,6 +62,18 @@ parse_args:
 
 .loop:
     mov rsi, [r12 + rbx * 8]
+    lea rdi, [rel HELP]
+    call strcmp
+    cmp rax, 1
+    je .set_help
+
+    mov rsi, [r12 + rbx * 8]
+    lea rdi, [rel HELP2]
+    call strcmp
+    cmp rax, 1
+    je .set_help
+
+    mov rsi, [r12 + rbx * 8]
     lea rdi, [rel C_ARG]
     call strcmp
     cmp rax, 1
@@ -93,7 +109,7 @@ parse_args:
     inc rbx
     cmp rbx, r13
     jl .loop
-
+    
     mov rax, r14
     xor edx, edx                ; code 0
     pop r14
@@ -101,6 +117,10 @@ parse_args:
     pop r12
     pop rbx
     ret
+
+.set_help:
+    or byte [r14 + ParseArgsOut.help], 1
+    jmp .condition
 
 .set_c:
     or byte [r14 + ParseArgsOut.langs], FILE_C

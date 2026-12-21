@@ -8,7 +8,7 @@ TAB equ 0x9
 QUOTE equ 0x22
 
 section .rodata
-c_start db NL, "// С SECTION:", NL, "#include ", QUOTE, "binary_formatter.h", QUOTE, NL, NL, 0
+c_start db NL, "// C SECTION:", NL, "#include ", QUOTE, "binary_formatter.h", QUOTE, NL, NL, 0
 
 c_frag_ser_1 db "unsigned char *ser_", 0
 ; tag (lowercase)
@@ -33,7 +33,7 @@ c_frag_de_1 db "int de_", 0
 ; tag (lowercase)
 c_frag_de_2 db "_packet(const unsigned char *data, size_t len, ", 0
 ; tag
-c_frag_de_3 db "Packet *pk)", NL, '{', NL, TAB, "if (pk == NULL)", NL, TAB, TAB, "return -1;", NL, TAB, "memset(pk, 0, sizeof *pk);", NL, TAB, "if (data == NULL)", NL, TAB, TAB, "return -1;", NL, NL, TAB, "Reader r = reader_new(data, len);", NL, TAB, "r_tag(&r, GREETINGS_", 0
+c_frag_de_3 db "Packet *pk)", NL, '{', NL, TAB, "if (pk == NULL)", NL, TAB, TAB, "return -1;", NL, TAB, "memset(pk, 0, sizeof *pk);", NL, TAB, "if (data == NULL)", NL, TAB, TAB, "return -1;", NL, NL, TAB, "Reader r = reader_new(data, len);", NL, TAB, "r_tag(&r, ", 0
 ; tag (uppercase)
 c_frag_de_4 db "_TAG);", NL, TAB, 0
 ; r_fields
@@ -79,20 +79,14 @@ c_frag_r_3 db ");", NL, TAB, 0
 
 section .text
 
-; Принимает:
-; RDI - filename | char*    (не портится)
-; RSI - DataParser*
-; RDX - дескриптор
-; Возвращает:
-; RAX - код ошибки (0 - success, 1 - failed to open)
 write_output_c:
     push r15
     push r14
     push r13
     push r12
 
-    mov r15, rsi    ; DataParser*
-    mov r8, rdx
+    mov r15, rdi    ; DataParser*
+    mov r8, rsi
 
     mov rsi, c_start
     call write_to_file
@@ -352,17 +346,14 @@ h_type_names:
     dq h_type_f32, h_type_f64, h_type_str, h_type_data
 
 section .text
-; Принимает:
-; RDI - filename | char*    (не портится)
-; RSI - DataParser*
 write_output_h:
     push r15
     push r14
     push r13
     push r12
 
-    mov r15, rsi    ; DataParser*
-    mov r8, rdx
+    mov r15, rdi    ; DataParser*
+    mov r8, rsi
 
     mov rsi, h_start
     call write_to_file
@@ -485,7 +476,7 @@ rs_raw_7 db "Packet);", NL, TAB, "pub unsafe fn de_", 0
 ; tag (lower)
 rs_raw_8 db "_packet(data: *const u8, size: usize, pk: *mut Raw", 0
 ; tag
-rs_raw_9 db "acket) -> c_int;", NL, '}', NL, "// RS SECTION:", NL, 0
+rs_raw_9 db "Packet) -> c_int;", NL, '}', NL, "// RS SECTION:", NL, 0
 
 rs_raw_field_mod db TAB, "pub ", 0
 
@@ -526,25 +517,133 @@ rs_type_i64:   db ": i64,", NL, 0
 rs_type_f32:   db ": f32,", NL, 0
 rs_type_f64:   db ": f64,", NL, 0
 rs_type_str:   db ": CString,", NL, 0
-rs_type_data:  db ": *const u8,", NL, 0
+rs_type_data:  db ": Vec<u8>,", NL, 0
 
 rs_type_names:
     dq 0, rs_type_u8, rs_type_u16, rs_type_u32, rs_type_u64
     dq rs_type_i8, rs_type_i16, rs_type_i32, rs_type_i64
     dq rs_type_f32, rs_type_f64, rs_type_str, rs_type_data
 
+rs_frag_5 db NL, TAB, "pub fn new(", 0
+; fields (name: type, через ", ")
+rs_frag_6 db ") -> Self {", NL, TAB, TAB, "Self {", NL, 0
+; init fields
+rs_frag_7 db TAB, TAB, "}", NL, TAB, "}", NL, "}", NL, NL, "#[cfg(feature = ", QUOTE, "binary-formatter", QUOTE, ")]", NL, "impl From<&", 0
+; tag
+rs_frag_8 db "Packet> for Raw", 0
+; tag
+rs_frag_9 db "Packet {", NL, TAB, "fn from(value: &", 0
+; tag
+rs_frag_10 db "Packet) -> Self {", NL, TAB, TAB, "Raw", 0
+; tag
+rs_frag_11 db "Packet {", NL, 0
+; from fields
+rs_frag_12 db TAB, TAB, "}", NL, TAB, "}", NL, "}", NL, NL, "#[cfg(feature = ", QUOTE, "binary-formatter", QUOTE, ")]", NL, "impl Packet for ", 0
+; tag
+rs_frag_13 db "Packet {", NL, TAB, "type Raw = Raw", 0
+; tag
+rs_frag_14 db "Packet;", NL, NL, TAB, "const TAG: &str = ", QUOTE, 0
+; tag
+rs_frag_15 db "Packet", QUOTE, ";", NL, NL, TAB, "const SER_FUNC: unsafe extern ", QUOTE, 'C', QUOTE, " fn(*const Raw", 0
+; tag
+rs_frag_16 db "Packet, *mut usize) -> *const u8 =", NL, TAB, TAB, "ser_", 0
+; tag (lower)
+rs_frag_17 db "_packet;", NL, TAB, "const DE_FUNC: unsafe extern ", QUOTE, 'C', QUOTE, " fn(*const u8, usize, *mut Raw", 0
+; tag
+rs_frag_18 db "Packet) -> c_int =", NL, TAB, TAB, "de_", 0
+; tag (lower)
+rs_frag_19 db "_packet;", NL, TAB, "const FREE_FUNC: unsafe extern ", QUOTE, 'C', QUOTE, " fn(*mut Raw", 0
+; tag
+rs_frag_20 db "Packet) = free_", 0
+; tag (lower)
+rs_frag_21 db "_packet;", NL, NL, TAB, "unsafe fn from_raw(raw: &Self::Raw) -> Option<Self> {", NL, 0
+; null checks
+; lets
+rs_frag_22 db TAB, TAB, "Some(Self {", NL, 0
+; field names
+rs_frag_23 db TAB, TAB, "})", NL, TAB, "}", NL, "}", NL, 0
+
+rs_args_sep db ", ", 0
+rs_init_field_mod db TAB, TAB, TAB, 0
+rs_field_end db ",", NL, 0
+
+rs_arg_type_u8:    db ": u8", 0
+rs_arg_type_u16:   db ": u16", 0
+rs_arg_type_u32:   db ": u32", 0
+rs_arg_type_u64:   db ": u64", 0
+rs_arg_type_i8:    db ": i8", 0
+rs_arg_type_i16:   db ": i16", 0
+rs_arg_type_i32:   db ": i32", 0
+rs_arg_type_i64:   db ": i64", 0
+rs_arg_type_f32:   db ": f32", 0
+rs_arg_type_f64:   db ": f64", 0
+rs_arg_type_str:   db ": &str", 0
+rs_arg_type_data:  db ": *const u8", 0
+
+rs_arg_type_names:
+    dq 0, rs_arg_type_u8, rs_arg_type_u16, rs_arg_type_u32, rs_arg_type_u64
+    dq rs_arg_type_i8, rs_arg_type_i16, rs_arg_type_i32, rs_arg_type_i64
+    dq rs_arg_type_f32, rs_arg_type_f64, rs_arg_type_str, rs_arg_type_data
+
+rs_new_pre_plain db ": ", 0
+rs_new_pre_str   db ": to_cstring(", 0
+rs_new_pre_data  db ": copy_c_buffer_unchecked(", 0
+
+rs_new_pre_names:
+    dq 0
+    times 10 dq rs_new_pre_plain
+    dq rs_new_pre_str, rs_new_pre_data
+
+rs_new_post_ptr db "),", NL, 0
+
+rs_new_post_names:
+    dq 0
+    times 10 dq rs_field_end
+    dq rs_new_post_ptr, rs_new_post_ptr
+
+rs_from_value db ": value.", 0
+rs_from_post_ptr db ".as_ptr(),", NL, 0
+
+rs_from_post_names:
+    dq 0
+    times 10 dq rs_field_end
+    dq rs_from_post_ptr, rs_from_post_ptr
+
+rs_null_1 db TAB, TAB, "if raw.", 0
+; field name
+rs_null_2 db ".is_null() {", NL, TAB, TAB, TAB, "return None;", NL, TAB, TAB, "}", NL, 0
+
+rs_let_1 db TAB, TAB, "let ", 0
+; field name
+rs_let_2 db " = ", 0
+
+rs_let_pre_plain db "raw.", 0
+rs_let_pre_str   db "unsafe { CStr::from_ptr(raw.", 0
+rs_let_pre_data  db "to_rust_buff_todo(raw.", 0
+
+rs_let_pre_names:
+    dq 0
+    times 10 dq rs_let_pre_plain
+    dq rs_let_pre_str, rs_let_pre_data
+
+rs_let_post_plain db ";", NL, 0
+rs_let_post_str   db ") }.to_owned();", NL, 0
+rs_let_post_data  db ");", NL, 0
+
+rs_let_post_names:
+    dq 0
+    times 10 dq rs_let_post_plain
+    dq rs_let_post_str, rs_let_post_data
+
 section .text
-; Принимает:
-; RDI - filename | char*    (не портится)
-; RSI - DataParser*
 write_output_rs:
     push r15
     push r14
     push r13
     push r12
 
-    mov r15, rsi    ; DataParser*
-    mov r8, rdx
+    mov r15, rdi    ; DataParser*
+    mov r8, rsi
 
     mov rsi, rs_raw_1
     call write_to_file
@@ -678,6 +777,354 @@ write_output_rs:
     call write_to_file
 
     mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_4
+    call write_to_file
+
+    mov rsi, rs_frag_5
+    call write_to_file
+
+    ; ============ fields begin (rs_new args) ============ 
+    xor r9, r9   ; counter
+    mov r13, [r15 + DataParser.fields + FieldsBuf.len]
+    test r13, r13
+    jz .rs_new_args_done
+
+.rs_new_args_loop:
+    test r9, r9
+    jz .rs_new_args_no_sep
+
+    mov rsi, rs_args_sep
+    call write_to_file
+
+.rs_new_args_no_sep:
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    movzx r14, byte [rax + r14 + 16]    ; код типа (1..TYPE_COUNT)
+
+    lea rsi, [rel rs_arg_type_names]
+    mov rsi, [rsi + r14 * 8]
+    call write_to_file
+
+; .rs_new_args_next_field:
+    inc r9
+    cmp r9, r13
+    jb .rs_new_args_loop
+
+
+; ============ fields end ============ 
+.rs_new_args_done:
+    mov rsi, rs_frag_6
+    call write_to_file
+
+    ; ============ fields begin (rs_new init) ============ 
+    xor r9, r9   ; counter
+    mov r13, [r15 + DataParser.fields + FieldsBuf.len]
+    test r13, r13
+    jz .rs_new_init_done
+
+.rs_new_init_loop:
+    mov rsi, rs_init_field_mod
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    movzx r14, byte [rax + r14 + 16]    ; код типа (1..TYPE_COUNT)
+
+    lea rsi, [rel rs_new_pre_names]
+    mov rsi, [rsi + r14 * 8]
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    movzx r14, byte [rax + r14 + 16]    ; код типа (1..TYPE_COUNT)
+
+    lea rsi, [rel rs_new_post_names]
+    mov rsi, [rsi + r14 * 8]
+    call write_to_file
+
+; .rs_new_init_next_field:
+    inc r9
+    cmp r9, r13
+    jb .rs_new_init_loop
+
+
+; ============ fields end ============ 
+.rs_new_init_done:
+    mov rsi, rs_frag_7
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_8
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_9
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_10
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_11
+    call write_to_file
+
+    ; ============ fields begin (rs_from) ============ 
+    xor r9, r9   ; counter
+    mov r13, [r15 + DataParser.fields + FieldsBuf.len]
+    test r13, r13
+    jz .rs_from_done
+
+.rs_from_loop:
+    mov rsi, rs_init_field_mod
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rsi, rs_from_value
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    movzx r14, byte [rax + r14 + 16]    ; код типа (1..TYPE_COUNT)
+
+    lea rsi, [rel rs_from_post_names]
+    mov rsi, [rsi + r14 * 8]
+    call write_to_file
+
+; .rs_from_next_field:
+    inc r9
+    cmp r9, r13
+    jb .rs_from_loop
+
+
+; ============ fields end ============ 
+.rs_from_done:
+    mov rsi, rs_frag_12
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_13
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_14
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_15
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_16
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file_lower
+
+    mov rsi, rs_frag_17
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_18
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file_lower
+
+    mov rsi, rs_frag_19
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file
+
+    mov rsi, rs_frag_20
+    call write_to_file
+
+    mov rsi, [r15]
+    call write_to_file_lower
+
+    mov rsi, rs_frag_21
+    call write_to_file
+
+    ; ============ fields begin (rs_null) ============ 
+    xor r9, r9   ; counter
+    mov r13, [r15 + DataParser.fields + FieldsBuf.len]
+    test r13, r13
+    jz .rs_null_done
+
+.rs_null_loop:
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    movzx r14, byte [rax + r14 + 16]    ; код типа (1..TYPE_COUNT)
+
+    cmp r14, 11 ; str, data по type id идут после 10
+    jl .rs_null_next_field
+
+    mov rsi, rs_null_1
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rsi, rs_null_2
+    call write_to_file
+
+.rs_null_next_field:
+    inc r9
+    cmp r9, r13
+    jb .rs_null_loop
+
+
+; ============ fields end ============ 
+.rs_null_done:
+    ; ============ fields begin (rs_let) ============ 
+    xor r9, r9   ; counter
+    mov r13, [r15 + DataParser.fields + FieldsBuf.len]
+    test r13, r13
+    jz .rs_let_done
+
+.rs_let_loop:
+    mov rsi, rs_let_1
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rsi, rs_let_2
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    movzx r14, byte [rax + r14 + 16]    ; код типа (1..TYPE_COUNT)
+
+    lea rsi, [rel rs_let_pre_names]
+    mov rsi, [rsi + r14 * 8]
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    movzx r14, byte [rax + r14 + 16]    ; код типа (1..TYPE_COUNT)
+
+    lea rsi, [rel rs_let_post_names]
+    mov rsi, [rsi + r14 * 8]
+    call write_to_file
+
+; .rs_let_next_field:
+    inc r9
+    cmp r9, r13
+    jb .rs_let_loop
+
+
+; ============ fields end ============ 
+.rs_let_done:
+    mov rsi, rs_frag_22
+    call write_to_file
+
+    ; ============ fields begin (rs_some) ============ 
+    xor r9, r9   ; counter
+    mov r13, [r15 + DataParser.fields + FieldsBuf.len]
+    test r13, r13
+    jz .rs_some_done
+
+.rs_some_loop:
+    mov rsi, rs_init_field_mod
+    call write_to_file
+
+    mov rax, [r15 + DataParser.fields + FieldsBuf.ptr]
+    mov r14, r9
+    imul r14, 17                        ; r14 = counter * 17
+    mov rsi, [rax + r14]
+    mov rdx, [rax + r14 + 8]            ; field.len
+    call write_to_file_n
+
+    mov rsi, rs_field_end
+    call write_to_file
+
+; .rs_some_next_field:
+    inc r9
+    cmp r9, r13
+    jb .rs_some_loop
+
+
+; ============ fields end ============ 
+.rs_some_done:
+    mov rsi, rs_frag_23
     call write_to_file
 
     xor eax, eax
