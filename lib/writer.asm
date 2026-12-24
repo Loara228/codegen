@@ -8,7 +8,7 @@ TAB equ 0x9
 QUOTE equ 0x22
 
 section .rodata
-c_start db NL, "// C SECTION:", NL, "#include ", QUOTE, "binary_formatter.h", QUOTE, NL, NL, 0
+c_start db NL, "// C SECTION:", NL, "#include <binary_formatter/binary_formatter.h>", NL, NL, 0
 
 c_frag_ser_1 db "unsigned char *ser_", 0
 ; tag (lowercase)
@@ -35,7 +35,7 @@ c_frag_de_2 db "_packet(const unsigned char *data, size_t len, ", 0
 ; tag
 c_frag_de_3 db "Packet *pk)", NL, '{', NL, TAB, "if (pk == NULL)", NL, TAB, TAB, "return -1;", NL, TAB, "memset(pk, 0, sizeof *pk);", NL, TAB, "if (data == NULL)", NL, TAB, TAB, "return -1;", NL, NL, TAB, "Reader r = reader_new(data, len);", NL, TAB, "r_tag(&r, ", 0
 ; tag (uppercase)
-c_frag_de_4 db "_TAG);", NL, TAB, 0
+c_frag_de_4 db "_PACKET_TAG);", NL, TAB, 0
 ; r_fields
 c_frag_de_5 db NL, NL, TAB, "if (r.error || r.pos != r.size)", NL, TAB, '{', NL, TAB, TAB, "free_", 0
 ; tag (lowercase)
@@ -152,13 +152,7 @@ write_output_c:
 
 ; ============ fields end ============ 
 .w_fields_done:
-    mov rsi, c_frag_de_5
-    call write_to_file
-
-    mov rsi, [r15]
-    call write_to_file_lower
-
-    mov rsi, c_frag_de_6
+    mov rsi, c_frag_ser_5
     call write_to_file
 
     mov rsi, c_frag_free_1
